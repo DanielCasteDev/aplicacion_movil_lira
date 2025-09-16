@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash screen personalizado para LIRA -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fondo con gradiente naranja -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#FFF3E0"
+                android:centerColor="#FFE0B2"
+                android:endColor="#FFCC80"
+                android:angle="45"/>
+        </shape>
+    </item>
+
+    <!-- Logo centrado -->
+    <item android:gravity="center">
+        <bitmap
+            android:gravity="center"
+            android:src="@mipmap/ic_launcher" />
+    </item>
+
+    <!-- Texto del título -->
+    <item android:gravity="center_horizontal|bottom" android:bottom="100dp">
+        <text
+            android:text="LIRA"
+            android:textSize="32sp"
+            android:textColor="#E65100"
+            android:textStyle="bold"
+            android:gravity="center" />
+    </item>
+</layer-list>

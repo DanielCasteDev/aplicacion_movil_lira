@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="12121" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES" customObjectInstantitationMethod="direct">
+    <dependencies>
+        <deployment identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="12121"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <objects>
+        <customObject id="-2" userLabel="File's Owner" customClass="NSApplication" customModule="Cocoa" sceneMemberID="oNS">
+            <connections>
+                <outlet property="delegate" destination="Voe-Tx-rLC" id="GJc-Xu-y4g"/>
+            </connections>
+        </customObject>
+        <customObject id="-1" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
+        <customObject id="-3" userLabel="Application" customClass="NSObject"/>
+        <customObject id="Voe-Tx-rLC" customClass="NSApplicationDelegate" customModule="Cocoa" sceneMemberID="oNS"/>
+        <customObject id="Ady-hI-5gd" customClass="NSWindowController" customModule="Cocoa" sceneMemberID="oNS">
+            <connections>
+                <outlet property="window" destination="QvC-M9-y7g" id="gIp-Ho-8Dd"/>
+            </connections>
+        </customObject>
+        <window title="LIRA" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="" animationBehavior="default" id="QvC-M9-y7g">
+            <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES"/>
+            <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
+            <rect key="contentRect" x="196" y="240" width="480" height="360"/>
+            <rect key="screenRect" x="0.0" y="0.0" width="1680" height="1027"/>
+            <view key="contentView" wantsLayer="YES" id="EiT-Mj-1SZ">
+                <rect key="frame" x="0.0" y="0.0" width="480" height="360"/>
+                <autoresizingMask key="autoresizingMask"/>
+                <subviews>
+                    <!-- Logo centrado -->
+                    <imageView horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="logo-image">
+                        <rect key="frame" x="180" y="200" width="120" height="120"/>
+                        <constraints>
+                            <constraint firstAttribute="width" constant="120" id="logo-width"/>
+                            <constraint firstAttribute="height" constant="120" id="logo-height"/>
+                        </constraints>
+                        <imageCell key="cell" lineBreakMode="clip" imageScaling="proportionallyDown" image="NSApplicationIcon" id="logo-cell"/>
+                    </imageView>
+                    
+                    <!-- Título LIRA -->
+                    <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="title-text">
+                        <rect key="frame" x="190" y="160" width="100" height="30"/>
+                        <textFieldCell key="cell" lineBreakMode="clipping" title="LIRA" id="title-cell">
+                            <font key="font" usesAppearanceFont="YES" size="32"/>
+                            <color key="textColor" red="0.901" green="0.318" blue="0.000" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                        </textFieldCell>
+                    </textField>
+                    
+                    <!-- Subtítulo -->
+                    <textField horizontalHuggingPriority="251" verticalHuggingPriority="750" translatesAutoresizingMaskIntoConstraints="NO" id="subtitle-text">
+                        <rect key="frame" x="150" y="130" width="180" height="20"/>
+                        <textFieldCell key="cell" lineBreakMode="clipping" title="Aprendizaje Interactivo" id="subtitle-cell">
+                            <font key="font" usesAppearanceFont="YES" size="18"/>
+                            <color key="textColor" red="0.984" green="0.549" blue="0.000" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                        </textFieldCell>
+                    </textField>
+                </subviews>
+                <constraints>
+                    <!-- Logo centrado -->
+                    <constraint firstItem="logo-image" firstAttribute="centerX" secondItem="EiT-Mj-1SZ" secondAttribute="centerX" id="logo-center-x"/>
+                    <constraint firstItem="logo-image" firstAttribute="centerY" secondItem="EiT-Mj-1SZ" secondAttribute="centerY" constant="-20" id="logo-center-y"/>
+                    
+                    <!-- Título debajo del logo -->
+                    <constraint firstItem="title-text" firstAttribute="top" secondItem="logo-image" secondAttribute="bottom" constant="20" id="title-top"/>
+                    <constraint firstItem="title-text" firstAttribute="centerX" secondItem="EiT-Mj-1SZ" secondAttribute="centerX" id="title-center"/>
+                    
+                    <!-- Subtítulo debajo del título -->
+                    <constraint firstItem="subtitle-text" firstAttribute="top" secondItem="title-text" secondAttribute="bottom" constant="10" id="subtitle-top"/>
+                    <constraint firstItem="subtitle-text" firstAttribute="centerX" secondItem="EiT-Mj-1SZ" secondAttribute="centerX" id="subtitle-center"/>
+                </constraints>
+            </view>
+            <point key="canvasLocation" x="139" y="144"/>
+        </window>
+    </objects>
+</document>
