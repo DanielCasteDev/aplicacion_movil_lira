@@ -19,7 +19,7 @@ class AchievementsScreen extends StatelessWidget {
       ),
       _Achievement(
         icon: Icons.book_rounded,
-        title: 'Leíste el cuento "El gato con botas"',
+        title: 'Leíste el cuento "La Princesa Astronauta"',
         subtitle: 'Hoy por la mañana',
         color: Colors.amber.shade600,
         emoji: '📚',

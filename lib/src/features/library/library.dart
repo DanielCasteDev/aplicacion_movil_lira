@@ -1,4 +1,4 @@
 export 'screens/library_screen.dart';
-export 'stories/cuento_gato_con_botas.dart';
-export 'stories/cuento_caperucita_roja.dart';
-export 'stories/cuento_tres_cerditos.dart';
+export 'stories/cuento_princesa_astronauta.dart';
+export 'stories/cuento_robot_humano.dart';
+export 'stories/cuento_dragon_fuego.dart';

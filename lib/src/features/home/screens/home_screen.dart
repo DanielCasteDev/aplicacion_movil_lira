@@ -492,7 +492,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 SizedBox(height: screenHeight * 0.015),
                 _buildActivityCard(
                   icon: Icons.book_outlined,
-                  title: 'Leíste el cuento "El gato con botas"',
+                  title: 'Leíste el cuento "La Princesa Astronauta"',
                   subtitle: 'Hoy por la mañana',
                   amount: '📚 +1',
                   isNegative: false,

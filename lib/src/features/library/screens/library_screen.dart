@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../stories/cuento_gato_con_botas.dart';
-import '../stories/cuento_caperucita_roja.dart';
-import '../stories/cuento_tres_cerditos.dart';
+import '../stories/cuento_princesa_astronauta.dart';
+import '../stories/cuento_robot_humano.dart';
+import '../stories/cuento_dragon_fuego.dart';
 
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
@@ -14,28 +14,28 @@ class LibraryScreen extends StatelessWidget {
 
     final List<_Book> books = [
       _Book(
-        title: 'El gato con botas',
+        title: 'La Princesa Astronauta',
         image:
-            'https://www.cinemascomics.com/wp-content/uploads/2011/11/El-gato-con-botas.jpg',
+            'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=500',
         color: Colors.orange.shade100,
-        cuentoScreen: const CuentoGatoConBotasScreen(),
-        heroTag: 'gato_con_botas',
+        cuentoScreen: const CuentoPrincesaAstronautaScreen(),
+        heroTag: 'princesa_astronauta',
       ),
       _Book(
-        title: 'Caperucita Roja',
+        title: 'El Robot que Quería Ser Humano',
         image:
-            'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGxCCQsG-8nxVTrR8DeVcASAJjLGQBUiuMHg&s',
+            'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=500',
         color: Colors.amber.shade100,
-        cuentoScreen: const CuentoCaperucitaRojaScreen(),
-        heroTag: 'caperucita_roja',
+        cuentoScreen: const CuentoRobotHumanoScreen(),
+        heroTag: 'robot_humano',
       ),
       _Book(
-        title: 'Los tres cerditos',
+        title: 'El Dragón que Perdió su Fuego',
         image:
-            'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRdyDA7_phA4Sn7oBpsbT6QNYG1KqmCQuScQ&s',
+            'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=500',
         color: Colors.red.shade100,
-        cuentoScreen: const CuentoTresCerditosScreen(),
-        heroTag: 'tres_cerditos',
+        cuentoScreen: const CuentoDragonFuegoScreen(),
+        heroTag: 'dragon_fuego',
       ),
       _Book(
         title: 'La liebre y la tortuga',
