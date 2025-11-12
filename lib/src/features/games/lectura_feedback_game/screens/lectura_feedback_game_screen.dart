@@ -7,7 +7,6 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:confetti/confetti.dart';
 import '../models/texto_lectura.dart';
 import '../services/lectura_feedback_service.dart';
-import '../services/audio_recording_service.dart';
 
 class LecturaFeedbackGameScreen extends StatefulWidget {
   const LecturaFeedbackGameScreen({Key? key}) : super(key: key);
@@ -54,13 +53,15 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
   int textosCompletados = 0;
   bool savingProgress = false;
 
-  // Variables para grabación de audio
-  String? currentRecordingPath;
-  List<RecordingInfo> recordings = [];
-  bool isPlayingRecording = false;
-
   // Timer para el cronómetro
   Timer? _timer;
+
+  // Timer para reactivar reconocimiento si se detiene
+  Timer? _reactivationTimer;
+  Timer? _statusCheckTimer;
+  Timer? _preventiveRestartTimer;
+  bool _isReactivating = false;
+  String _accumulatedText = ''; // Texto acumulado de todas las sesiones
 
   @override
   void initState() {
@@ -133,8 +134,10 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
     print('=== INICIANDO SERVICIOS DE AUDIO ===');
 
     // Detectar plataforma
-    esAndroid = defaultTargetPlatform == TargetPlatform.android;
-    print('Plataforma detectada: ${esAndroid ? "Android" : "iOS"}');
+    esAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    print(
+      'Plataforma detectada: ${kIsWeb ? "Web" : (esAndroid ? "Android" : "iOS")}',
+    );
 
     // Inicializar Text-to-Speech de forma segura
     try {
@@ -171,8 +174,67 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
 
         final available = await speechToText
             .initialize(
-              onStatus: (status) => print('Estado SpeechToText: $status'),
-              onError: (error) => print('Error SpeechToText: $error'),
+              onStatus: (status) {
+                print('Estado SpeechToText (inicialización): $status');
+                // Detectar cuando el reconocimiento se detiene y reactivar inmediatamente
+                if (mounted && grabando && !_isReactivating) {
+                  if (status == 'done' ||
+                      status == 'notListening' ||
+                      status == 'doneNoResult') {
+                    print(
+                      '🔄 Estado detectado: $status - Reactivando inmediatamente desde onStatus...',
+                    );
+                    // Reactivar sin delay
+                    _reactivationTimer?.cancel();
+                    _reactivationTimer = Timer(Duration(milliseconds: 100), () {
+                      if (mounted && grabando && !_isReactivating) {
+                        _reactivateRecognition();
+                      }
+                    });
+                  }
+                }
+              },
+              onError: (error) {
+                print('Error SpeechToText: $error');
+                // Manejar error_speech_timeout de forma especial - no es realmente permanente
+                final errorMsg = error.toString().toLowerCase();
+                final isTimeoutError =
+                    errorMsg.contains('timeout') ||
+                    errorMsg.contains('error_speech_timeout');
+
+                if (mounted && grabando) {
+                  // Si hay un error pero estamos grabando, intentar reactivar
+                  print(
+                    '⚠️ Error durante reconocimiento: $error. ${isTimeoutError ? "Es un timeout, reintentando..." : "Intentando continuar..."}',
+                  );
+
+                  // Para errores de timeout, esperar un poco más antes de reactivar
+                  final delay =
+                      isTimeoutError
+                          ? Duration(seconds: 2)
+                          : Duration(seconds: 1);
+
+                  _reactivationTimer?.cancel();
+                  _reactivationTimer = Timer(delay, () {
+                    if (mounted && grabando && !_isReactivating) {
+                      _reactivateRecognition();
+                    }
+                  });
+
+                  // Solo mostrar mensaje si no es un timeout (son muy comunes)
+                  if (!isTimeoutError) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Error en reconocimiento de voz: ${error.toString()}. Reintentando...',
+                        ),
+                        backgroundColor: Colors.orange,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                }
+              },
             )
             .timeout(
               Duration(seconds: esAndroid ? 5 : 3), // Más tiempo para Android
@@ -334,14 +396,22 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
 
     print('=== INICIANDO LECTURA ===');
 
-    // Iniciar grabación de audio
-    final recordingStarted = await AudioRecordingService.startRecording();
-    if (recordingStarted) {
-      currentRecordingPath = AudioRecordingService.currentRecordingPath;
-      print('✅ Grabación de audio iniciada');
-    } else {
-      print('⚠️ No se pudo iniciar la grabación de audio');
-    }
+    setState(() {
+      grabando = true;
+      tiempoLectura = 0;
+      textoReconocido = '';
+      _accumulatedText =
+          ''; // Resetear texto acumulado solo al iniciar nueva lectura
+    });
+
+    // Iniciar cronómetro primero
+    _timer = Timer.periodic(Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() {
+          tiempoLectura++;
+        });
+      }
+    });
 
     // Verificar si Speech-to-Text está disponible
     if (!speechToTextAvailable || !speechToTextInitialized) {
@@ -358,41 +428,11 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
         );
       }
 
-      // Modo simulado - solo cronómetro
-      setState(() {
-        grabando = true;
-        tiempoLectura = 0;
-        textoReconocido = '';
-      });
-
-      _timer = Timer.periodic(Duration(seconds: 1), (timer) {
-        if (mounted) {
-          setState(() {
-            tiempoLectura++;
-          });
-        }
-      });
-
       return;
     }
 
     try {
-      setState(() {
-        grabando = true;
-        tiempoLectura = 0;
-        textoReconocido = '';
-      });
-
-      // Iniciar cronómetro
-      _timer = Timer.periodic(Duration(seconds: 1), (timer) {
-        if (mounted) {
-          setState(() {
-            tiempoLectura++;
-          });
-        }
-      });
-
-      // Verificar permisos de micrófono de forma segura
+      // Iniciar el reconocimiento de voz
       try {
         final hasPermission = await speechToText.hasPermission.timeout(
           Duration(seconds: 2),
@@ -406,54 +446,40 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
           throw Exception('Se necesitan permisos de micrófono');
         }
 
-        // Iniciar reconocimiento de voz con configuración específica por plataforma
-        await speechToText.listen(
-          onResult: (result) {
-            if (mounted) {
-              setState(() {
-                textoReconocido = result.recognizedWords;
-                print('Texto reconocido: ${result.recognizedWords}');
-                if (result.hasConfidenceRating && result.confidence > 0) {
-                  print(
-                    'Confianza: ${(result.confidence * 100).toStringAsFixed(1)}%',
-                  );
-                }
-              });
-            }
-          },
-          localeId:
-              esAndroid ? 'es-ES' : 'es-ES', // Android soporta mejor español
-          listenFor: Duration(
-            minutes: esAndroid ? 5 : 3,
-          ), // Más tiempo en Android
-          pauseFor: Duration(
-            seconds: esAndroid ? 3 : 2,
-          ), // Más pausa en Android
-          partialResults: true,
-          onSoundLevelChange: (level) {
-            // Mostrar nivel de sonido para feedback visual
-            if (mounted) {
-              print('Nivel de sonido: $level');
-            }
-          },
-          cancelOnError: true,
-          listenMode:
-              esAndroid
-                  ? stt.ListenMode.dictation
-                  : stt.ListenMode.confirmation,
-        );
+        // Iniciar reconocimiento de voz PRIMERO
+        print('🎤 Iniciando reconocimiento de voz...');
+        // NO resetear _accumulatedText aquí - solo se resetea al presionar Detener
+        await _startListeningSession();
 
         print('✅ Reconocimiento de voz iniciado correctamente');
+
+        // Iniciar timer para verificar el estado del reconocimiento periódicamente
+        // Verificamos cada 200ms para reactivar inmediatamente si se detiene
+        _statusCheckTimer = Timer.periodic(Duration(milliseconds: 200), (
+          timer,
+        ) {
+          if (!mounted || !grabando) {
+            timer.cancel();
+            return;
+          }
+
+          final isListening = speechToText.isListening;
+          if (!isListening && !_isReactivating) {
+            print(
+              '⚠️ Reconocimiento se detuvo. Estado isListening: $isListening - Reactivando inmediatamente...',
+            );
+            // Reactivar inmediatamente sin delay
+            _reactivateRecognition();
+          }
+        });
       } catch (e) {
         print('⚠️ Error específico en reconocimiento de voz: $e');
         throw e;
       }
     } catch (e) {
       print('=== ERROR al iniciar lectura: $e ===');
+
       if (mounted) {
-        setState(() {
-          grabando = false;
-        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -467,27 +493,199 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
     }
   }
 
+  /// Inicia una sesión de reconocimiento de voz con reinicio preventivo
+  Future<void> _startListeningSession() async {
+    try {
+      // Detener cualquier sesión anterior
+      try {
+        await speechToText.stop();
+      } catch (e) {
+        // Ignorar errores al detener
+      }
+
+      await Future.delayed(Duration(milliseconds: 100));
+
+      // Mostrar el texto acumulado inmediatamente al reiniciar
+      if (mounted && grabando && _accumulatedText.isNotEmpty) {
+        setState(() {
+          textoReconocido = _accumulatedText;
+        });
+        print('📝 Restaurando texto acumulado: $_accumulatedText');
+      }
+
+      await speechToText.listen(
+        onResult: (result) {
+          if (mounted && grabando) {
+            // Acumular el texto reconocido
+            if (result.recognizedWords.isNotEmpty) {
+              // Si el resultado final está completo, agregarlo al texto acumulado
+              if (result.finalResult) {
+                if (_accumulatedText.isNotEmpty &&
+                    !_accumulatedText.endsWith(' ')) {
+                  _accumulatedText += ' ';
+                }
+                _accumulatedText += result.recognizedWords;
+                print(
+                  '✅ Texto final agregado al acumulado: ${result.recognizedWords}',
+                );
+              }
+
+              // Mostrar texto acumulado + resultado parcial actual
+              final displayText =
+                  result.finalResult
+                      ? _accumulatedText
+                      : _accumulatedText +
+                          (result.recognizedWords.isNotEmpty
+                              ? ' ' + result.recognizedWords
+                              : '');
+
+              setState(() {
+                textoReconocido = displayText.trim();
+                print(
+                  'Texto reconocido: ${result.recognizedWords} (Acumulado: $_accumulatedText)',
+                );
+                if (result.hasConfidenceRating && result.confidence > 0) {
+                  print(
+                    'Confianza: ${(result.confidence * 100).toStringAsFixed(1)}%',
+                  );
+                }
+              });
+            } else if (result.finalResult && result.recognizedWords.isEmpty) {
+              // Si el resultado está vacío pero es final, mantener el texto acumulado
+              if (mounted && grabando && _accumulatedText.isNotEmpty) {
+                setState(() {
+                  textoReconocido = _accumulatedText;
+                });
+              }
+            }
+          }
+        },
+        localeId: esAndroid ? 'es-ES' : 'es-ES',
+        listenFor: Duration(seconds: 25), // Sesión corta de 25 segundos
+        pauseFor: Duration(seconds: 30), // 30 segundos de pausa
+        partialResults: true,
+        onSoundLevelChange: (level) {
+          if (mounted) {
+            print('Nivel de sonido: $level');
+          }
+        },
+        cancelOnError: false,
+        listenMode:
+            esAndroid ? stt.ListenMode.dictation : stt.ListenMode.confirmation,
+      );
+
+      // Reiniciar preventivamente cada 20 segundos para evitar que expire
+      _preventiveRestartTimer?.cancel();
+      _preventiveRestartTimer = Timer(Duration(seconds: 20), () {
+        if (mounted && grabando && !_isReactivating) {
+          print('🔄 Reinicio preventivo del reconocimiento (cada 20s)...');
+          _startListeningSession();
+        }
+      });
+    } catch (e) {
+      print('⚠️ Error al iniciar sesión de reconocimiento: $e');
+      // Intentar reactivar después de un delay
+      if (mounted && grabando) {
+        _reactivationTimer?.cancel();
+        _reactivationTimer = Timer(Duration(milliseconds: 500), () {
+          if (mounted && grabando && !_isReactivating) {
+            _startListeningSession();
+          }
+        });
+      }
+    }
+  }
+
+  /// Reactiva el reconocimiento de voz si se detiene inesperadamente
+  Future<void> _reactivateRecognition() async {
+    if (_isReactivating ||
+        !grabando ||
+        !speechToTextAvailable ||
+        !speechToTextInitialized) {
+      return;
+    }
+
+    _isReactivating = true;
+    print('🔄 Intentando reactivar reconocimiento de voz...');
+
+    // Esperar un momento muy corto antes de reactivar para evitar loops
+    await Future.delayed(Duration(milliseconds: 50));
+
+    if (!mounted || !grabando) {
+      _isReactivating = false;
+      return;
+    }
+
+    try {
+      // Verificar si el reconocimiento está activo
+      final isListening = speechToText.isListening;
+      print('Estado actual de listening: $isListening');
+
+      if (!isListening) {
+        print('🔄 Reactivando reconocimiento de voz...');
+
+        // Verificar permisos antes de reactivar
+        final hasPermission = await speechToText.hasPermission.timeout(
+          Duration(seconds: 2),
+          onTimeout: () {
+            print('⚠️ Timeout al verificar permisos para reactivación');
+            return false;
+          },
+        );
+
+        if (!hasPermission) {
+          print('⚠️ No hay permisos para reactivar');
+          _isReactivating = false;
+          return;
+        }
+
+        // Reactivar el reconocimiento usando el método de sesión
+        await _startListeningSession();
+
+        // Reiniciar el timer de verificación de estado si no está activo
+        if (_statusCheckTimer == null || !_statusCheckTimer!.isActive) {
+          _statusCheckTimer = Timer.periodic(Duration(milliseconds: 200), (
+            timer,
+          ) {
+            if (!mounted || !grabando) {
+              timer.cancel();
+              return;
+            }
+
+            final isListening = speechToText.isListening;
+            if (!isListening && !_isReactivating) {
+              print(
+                '⚠️ Reconocimiento se detuvo nuevamente. Estado isListening: $isListening - Reactivando...',
+              );
+              _reactivateRecognition();
+            }
+          });
+        }
+
+        print('✅ Reconocimiento reactivado correctamente');
+      } else {
+        print('✅ El reconocimiento ya está activo');
+        _isReactivating = false;
+      }
+    } catch (e) {
+      print('⚠️ Error al reactivar reconocimiento: $e');
+      _isReactivating = false;
+
+      // Intentar nuevamente después de un delay más largo
+      if (mounted && grabando) {
+        _reactivationTimer?.cancel();
+        _reactivationTimer = Timer(Duration(seconds: 3), () {
+          if (mounted && grabando && !_isReactivating) {
+            _reactivateRecognition();
+          }
+        });
+      }
+    }
+  }
+
   void _detenerLectura() async {
     print('=== DETENIENDO LECTURA ===');
     try {
-      // Detener grabación de audio
-      final recordingPath = await AudioRecordingService.stopRecording();
-      if (recordingPath != null) {
-        print('✅ Grabación de audio guardada: $recordingPath');
-
-        // Crear información de la grabación
-        final recordingInfo = RecordingInfo(
-          filePath: recordingPath,
-          timestamp: DateTime.now(),
-          duration: tiempoLectura,
-          textoId: textoActual?.titulo ?? '',
-        );
-
-        recordings.add(recordingInfo);
-      } else {
-        print('⚠️ No se pudo guardar la grabación de audio');
-      }
-
       // Detener Speech-to-Text solo si está disponible
       if (speechToTextAvailable && speechToTextInitialized) {
         try {
@@ -503,11 +701,25 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
       }
 
       _timer?.cancel();
+      _reactivationTimer?.cancel();
+      _statusCheckTimer?.cancel();
+      _preventiveRestartTimer?.cancel();
+      _isReactivating = false;
+
+      // Asegurar que el texto reconocido final incluya todo lo acumulado
+      if (mounted &&
+          _accumulatedText.isNotEmpty &&
+          textoReconocido != _accumulatedText) {
+        setState(() {
+          textoReconocido = _accumulatedText;
+        });
+      }
 
       if (mounted) {
         setState(() {
           grabando = false;
           evaluando = true;
+          // NO resetear _accumulatedText aquí - se resetea al iniciar nueva lectura
         });
       }
 
@@ -533,9 +745,6 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
             puntos += _calcularPuntos(evaluacion);
             textosCompletados++;
           });
-
-          // Cargar grabaciones guardadas
-          await _loadRecordings();
 
           // Mostrar celebración si la evaluación es buena
           if (evaluacion.fluidez >= 80) {
@@ -601,9 +810,6 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
       juegoTerminado = true;
     });
 
-    // Cargar todas las grabaciones guardadas
-    await _loadRecordings();
-
     // Guardar progreso
     await _saveProgress();
   }
@@ -653,81 +859,12 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
       nivelSeleccionado = null;
       evaluacionActual = null;
       textoReconocido = '';
+      _accumulatedText = '';
       tiempoLectura = 0;
       puntos = 0;
       textosCompletados = 0;
       evaluaciones.clear();
-      recordings.clear();
-      currentRecordingPath = null;
     });
-  }
-
-  /// Reproduce una grabación específica
-  Future<void> _playRecording(RecordingInfo recording) async {
-    try {
-      if (isPlayingRecording) {
-        await AudioRecordingService.stopPlayback();
-        setState(() {
-          isPlayingRecording = false;
-        });
-        return;
-      }
-
-      final success = await AudioRecordingService.playRecording(
-        recording.filePath,
-      );
-      if (success) {
-        setState(() {
-          isPlayingRecording = true;
-        });
-
-        // Escuchar cuando termine la reproducción
-        AudioRecordingService.player.onPlayerComplete.listen((_) {
-          if (mounted) {
-            setState(() {
-              isPlayingRecording = false;
-            });
-          }
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Reproduciendo grabación...'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al reproducir la grabación'),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      print('Error al reproducir grabación: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error al reproducir la grabación'),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  /// Carga las grabaciones guardadas
-  Future<void> _loadRecordings() async {
-    try {
-      final savedRecordings = await AudioRecordingService.getSavedRecordings();
-      setState(() {
-        recordings = savedRecordings;
-      });
-    } catch (e) {
-      print('Error al cargar grabaciones: $e');
-    }
   }
 
   @override
@@ -738,15 +875,13 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
       _celebrationController.dispose();
       _confettiController.dispose();
       _timer?.cancel();
+      _reactivationTimer?.cancel();
+      _statusCheckTimer?.cancel();
+      _preventiveRestartTimer?.cancel();
 
       // Detener servicios de audio de forma segura
       flutterTts.stop().catchError((e) => print('Error al detener TTS: $e'));
       speechToText.stop().catchError((e) => print('Error al detener STT: $e'));
-
-      // Limpiar recursos de grabación
-      AudioRecordingService.dispose().catchError(
-        (e) => print('Error al limpiar audio: $e'),
-      );
     } catch (e) {
       print('Error en dispose: $e');
     }
@@ -1142,7 +1277,7 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
                 ),
                 SizedBox(width: screenWidth * 0.03),
                 Text(
-                  'Grabando audio y voz... ${tiempoLectura}s',
+                  'Escuchando tu lectura... ${tiempoLectura}s',
                   style: TextStyle(
                     fontSize: screenWidth * 0.04,
                     fontWeight: FontWeight.w600,
@@ -1230,12 +1365,14 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
                       size: 16,
                     ),
                     SizedBox(width: 4),
-                    Text(
-                      'El sistema está escuchando y convirtiendo tu voz en texto',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.03,
-                        color: Colors.blue.shade600,
-                        fontStyle: FontStyle.italic,
+                    Expanded(
+                      child: Text(
+                        'El sistema está escuchando y convirtiendo tu voz en texto',
+                        style: TextStyle(
+                          fontSize: screenWidth * 0.03,
+                          color: Colors.blue.shade600,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
                     ),
                   ],
@@ -1427,46 +1564,6 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
           ),
         ],
 
-        // Sección de grabaciones
-        if (recordings.isNotEmpty) ...[
-          SizedBox(height: screenHeight * 0.03),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(screenWidth * 0.04),
-            decoration: BoxDecoration(
-              color: Color(0xFFF0F8FF),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Color(0xFF2196F3).withValues(alpha: 0.3),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.mic, color: Color(0xFF2196F3), size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      'Grabaciones de tu lectura:',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.04,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1976D2),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: screenHeight * 0.01),
-                ...recordings.map(
-                  (recording) =>
-                      _buildRecordingItem(recording, screenWidth, screenHeight),
-                ),
-              ],
-            ),
-          ),
-        ],
-
         SizedBox(height: screenHeight * 0.03),
 
         // Botón siguiente
@@ -1494,73 +1591,6 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildRecordingItem(
-    RecordingInfo recording,
-    double screenWidth,
-    double screenHeight,
-  ) {
-    return Container(
-      margin: EdgeInsets.only(bottom: screenHeight * 0.01),
-      padding: EdgeInsets.all(screenWidth * 0.03),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Color(0xFF2196F3).withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: screenWidth * 0.1,
-            height: screenWidth * 0.1,
-            decoration: BoxDecoration(
-              color: Color(0xFF2196F3).withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.audiotrack,
-              color: Color(0xFF2196F3),
-              size: screenWidth * 0.05,
-            ),
-          ),
-          SizedBox(width: screenWidth * 0.03),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recording.textoId.isNotEmpty
-                      ? recording.textoId
-                      : 'Lectura ${recordings.indexOf(recording) + 1}',
-                  style: TextStyle(
-                    fontSize: screenWidth * 0.035,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D3748),
-                  ),
-                ),
-                SizedBox(height: screenHeight * 0.005),
-                Text(
-                  '${recording.formattedDate} • ${recording.duration}s',
-                  style: TextStyle(
-                    fontSize: screenWidth * 0.03,
-                    color: Color(0xFF718096),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => _playRecording(recording),
-            icon: Icon(
-              isPlayingRecording ? Icons.stop : Icons.play_arrow,
-              color: Color(0xFF2196F3),
-              size: screenWidth * 0.05,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1722,65 +1752,6 @@ class _LecturaFeedbackGameScreenState extends State<LecturaFeedbackGameScreen>
           ),
         ),
         SizedBox(height: screenHeight * 0.04),
-
-        // Sección de grabaciones guardadas
-        if (recordings.isNotEmpty) ...[
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(screenWidth * 0.05),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Color(0xFFFF6B35).withValues(alpha: 0.2),
-              ),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.library_music,
-                      color: Color(0xFFFF6B35),
-                      size: screenWidth * 0.06,
-                    ),
-                    SizedBox(width: screenWidth * 0.03),
-                    Text(
-                      'Tus grabaciones guardadas',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.045,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).textTheme.titleLarge?.color,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: screenHeight * 0.02),
-                ...recordings
-                    .take(3)
-                    .map(
-                      (recording) => _buildRecordingItem(
-                        recording,
-                        screenWidth,
-                        screenHeight,
-                      ),
-                    ),
-                if (recordings.length > 3) ...[
-                  SizedBox(height: screenHeight * 0.01),
-                  Text(
-                    'Y ${recordings.length - 3} grabaciones más...',
-                    style: TextStyle(
-                      fontSize: screenWidth * 0.035,
-                      color: Color(0xFF718096),
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          SizedBox(height: screenHeight * 0.04),
-        ],
 
         // Botones de acción
         Row(

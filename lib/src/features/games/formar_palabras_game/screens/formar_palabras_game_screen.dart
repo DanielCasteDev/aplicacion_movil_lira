@@ -400,38 +400,59 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
     if (challenge == null || letters.isEmpty) {
       return Scaffold(
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 64),
-              SizedBox(height: 16),
-              Text(
-                'No hay letras o reto para este nivel.',
-                style: TextStyle(
-                  fontSize: 28,
-                  color: Colors.orange.shade700,
-                  fontWeight: FontWeight.bold,
+          child: Padding(
+            padding: EdgeInsets.all(screenWidth * 0.06),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.orange,
+                  size: screenWidth * 0.15,
                 ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Intenta reiniciar el juego o elige otra dificultad.',
-                style: TextStyle(fontSize: 18, color: Colors.orange.shade700),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 24),
-              ElevatedButton(
-                onPressed:
-                    () => setState(() {
-                      showDifficultySelection = true;
-                      gameStarted = false;
-                    }),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange.shade400,
+                SizedBox(height: screenHeight * 0.02),
+                Text(
+                  'No hay letras o reto para este nivel.',
+                  style: TextStyle(
+                    fontSize: screenWidth * 0.055,
+                    color: Colors.orange.shade700,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                child: Text('Elegir otra dificultad'),
-              ),
-            ],
+                SizedBox(height: screenHeight * 0.01),
+                Text(
+                  'Intenta reiniciar el juego o elige otra dificultad.',
+                  style: TextStyle(
+                    fontSize: screenWidth * 0.04,
+                    color: Colors.orange.shade700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: screenHeight * 0.03),
+                ElevatedButton(
+                  onPressed:
+                      () => setState(() {
+                        showDifficultySelection = true;
+                        gameStarted = false;
+                      }),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange.shade400,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: screenWidth * 0.08,
+                      vertical: screenHeight * 0.02,
+                    ),
+                  ),
+                  child: Text(
+                    'Elegir otra dificultad',
+                    style: TextStyle(
+                      fontSize: screenWidth * 0.04,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -453,7 +474,10 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                   children: [
                     // Header
                     Container(
-                      padding: EdgeInsets.all(screenWidth * 0.04),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth * 0.04,
+                        vertical: screenHeight * 0.015,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -470,13 +494,16 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                             ),
                           ),
                           Expanded(
-                            child: Text(
-                              'Puntos: ⭐ $points | Nivel: ${_getDifficultyName(dificultad!)}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: screenWidth * 0.04,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.orange.shade600,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Puntos: ⭐ $points | Nivel: ${_getDifficultyName(dificultad!)}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: screenWidth * 0.042,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.orange.shade600,
+                                ),
                               ),
                             ),
                           ),
@@ -484,21 +511,30 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                         ],
                       ),
                     ),
-                    Text(
-                      '¡Forma la palabra!',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.06,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.orange.shade600,
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth * 0.04,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '¡Forma la palabra!',
+                          style: TextStyle(
+                            fontSize: screenWidth * 0.062,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.orange.shade600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
-                    SizedBox(height: screenHeight * 0.03),
+                    SizedBox(height: screenHeight * 0.025),
                     // Card de imagen y pista
                     Container(
                       width: double.infinity,
-                      padding: EdgeInsets.all(screenWidth * 0.06),
+                      padding: EdgeInsets.all(screenWidth * 0.05),
                       margin: EdgeInsets.symmetric(
-                        horizontal: screenWidth * 0.08,
+                        horizontal: screenWidth * 0.05,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -518,8 +554,8 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                             child: Image.network(
                               challenge.image,
                               fit: BoxFit.cover,
-                              width: screenWidth * 0.35,
-                              height: screenWidth * 0.35,
+                              width: screenWidth * 0.4,
+                              height: screenWidth * 0.4,
                               loadingBuilder: (
                                 context,
                                 child,
@@ -527,16 +563,21 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                               ) {
                                 if (loadingProgress == null) return child;
                                 return Container(
-                                  width: screenWidth * 0.35,
-                                  height: screenWidth * 0.35,
+                                  width: screenWidth * 0.4,
+                                  height: screenWidth * 0.4,
                                   decoration: BoxDecoration(
                                     color: Colors.orange.shade50,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Center(
-                                    child: CircularProgressIndicator(
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.orange.shade400,
+                                    child: SizedBox(
+                                      width: screenWidth * 0.1,
+                                      height: screenWidth * 0.1,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 3,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.orange.shade400,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -544,8 +585,8 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                               },
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
-                                  width: screenWidth * 0.35,
-                                  height: screenWidth * 0.35,
+                                  width: screenWidth * 0.4,
+                                  height: screenWidth * 0.4,
                                   decoration: BoxDecoration(
                                     color: Colors.orange.shade100,
                                     borderRadius: BorderRadius.circular(16),
@@ -561,48 +602,71 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                           ),
                           SizedBox(height: screenHeight * 0.02),
                           if (showHint)
-                            Text(
-                              challenge.hint,
-                              style: TextStyle(
-                                fontSize: screenWidth * 0.045,
-                                color: Colors.orange.shade800,
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: screenWidth * 0.02,
                               ),
-                              textAlign: TextAlign.center,
+                              child: Text(
+                                challenge.hint,
+                                style: TextStyle(
+                                  fontSize: screenWidth * 0.042,
+                                  color: Colors.orange.shade800,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                         ],
                       ),
                     ),
                     SizedBox(height: screenHeight * 0.03),
                     // Palabra formada
-                    Text(
-                      'Tu palabra:',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.045,
-                        color: Colors.orange.shade600,
-                        fontWeight: FontWeight.bold,
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth * 0.05,
+                      ),
+                      child: Text(
+                        'Tu palabra:',
+                        style: TextStyle(
+                          fontSize: screenWidth * 0.045,
+                          color: Colors.orange.shade600,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    SizedBox(height: screenHeight * 0.01),
                     Container(
+                      width: double.infinity,
                       padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                        horizontal: screenWidth * 0.04,
+                        vertical: screenHeight * 0.015,
+                      ),
+                      margin: EdgeInsets.symmetric(
+                        horizontal: screenWidth * 0.05,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.orange.shade200),
+                        border: Border.all(
+                          color: Colors.orange.shade200,
+                          width: 2,
+                        ),
                       ),
                       child:
                           selectedLetters.isEmpty
                               ? Text(
                                 'Selecciona las letras',
-                                style: TextStyle(color: Colors.orange.shade200),
+                                style: TextStyle(
+                                  color: Colors.orange.shade200,
+                                  fontSize: screenWidth * 0.04,
+                                ),
+                                textAlign: TextAlign.center,
                               )
                               : Wrap(
                                 alignment: WrapAlignment.center,
-                                spacing: 4,
-                                runSpacing: 4,
+                                spacing: screenWidth * 0.02,
+                                runSpacing: screenHeight * 0.01,
                                 children:
                                     selectedLetters.asMap().entries.map((
                                       entry,
@@ -613,7 +677,10 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                                         onTap:
                                             () => handleSelectedLetterTap(idx),
                                         child: Container(
-                                          padding: EdgeInsets.all(8),
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: screenWidth * 0.03,
+                                            vertical: screenHeight * 0.015,
+                                          ),
                                           decoration: BoxDecoration(
                                             color:
                                                 completed
@@ -639,24 +706,30 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                                     }).toList(),
                               ),
                     ),
-                    SizedBox(height: 16),
-                    Text(
-                      'Letras disponibles:',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.045,
-                        color: Colors.orange.shade600,
-                        fontWeight: FontWeight.bold,
+                    SizedBox(height: screenHeight * 0.02),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: screenWidth * 0.05,
+                      ),
+                      child: Text(
+                        'Letras disponibles:',
+                        style: TextStyle(
+                          fontSize: screenWidth * 0.045,
+                          color: Colors.orange.shade600,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    SizedBox(height: screenHeight * 0.01),
                     Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: screenWidth * 0.05,
                       ),
                       child: Wrap(
                         alignment: WrapAlignment.center,
-                        spacing: screenWidth * 0.02,
-                        runSpacing: screenHeight * 0.01,
+                        spacing: screenWidth * 0.025,
+                        runSpacing: screenHeight * 0.015,
                         children:
                             letters.asMap().entries.map((entry) {
                               final idx = entry.key;
@@ -664,25 +737,29 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                               return GestureDetector(
                                 onTap: () => handleLetterTap(idx),
                                 child: Container(
-                                  padding: EdgeInsets.all(screenWidth * 0.03),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: screenWidth * 0.04,
+                                    vertical: screenHeight * 0.015,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     border: Border.all(
                                       color: Colors.orange.shade200,
+                                      width: 2,
                                     ),
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(12),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.orange.shade100,
-                                        blurRadius: 4,
-                                        offset: Offset(0, 2),
+                                        blurRadius: 6,
+                                        offset: Offset(0, 3),
                                       ),
                                     ],
                                   ),
                                   child: Text(
                                     letter,
                                     style: TextStyle(
-                                      fontSize: screenWidth * 0.05,
+                                      fontSize: screenWidth * 0.055,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.orange.shade700,
                                     ),
@@ -692,7 +769,7 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                             }).toList(),
                       ),
                     ),
-                    SizedBox(height: 16),
+                    SizedBox(height: screenHeight * 0.02),
                     Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: screenWidth * 0.05,
@@ -705,21 +782,25 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                               onPressed: showHint ? null : showHintAction,
                               icon: Icon(
                                 Icons.lightbulb_outline,
-                                size: screenWidth * 0.04,
+                                size: screenWidth * 0.045,
                               ),
                               label: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
                                   'Pista (-20 pts)',
                                   style: TextStyle(
-                                    fontSize: screenWidth * 0.035,
+                                    fontSize: screenWidth * 0.036,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.amber.shade400,
                                 padding: EdgeInsets.symmetric(
-                                  vertical: screenHeight * 0.02,
+                                  vertical: screenHeight * 0.018,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                             ),
@@ -730,21 +811,25 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                               onPressed: () => initializeLevel(),
                               icon: Icon(
                                 Icons.refresh,
-                                size: screenWidth * 0.04,
+                                size: screenWidth * 0.045,
                               ),
                               label: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
                                   'Reiniciar',
                                   style: TextStyle(
-                                    fontSize: screenWidth * 0.035,
+                                    fontSize: screenWidth * 0.036,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.orange.shade300,
                                 padding: EdgeInsets.symmetric(
-                                  vertical: screenHeight * 0.02,
+                                  vertical: screenHeight * 0.018,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                             ),
@@ -752,53 +837,64 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                         ],
                       ),
                     ),
+                    SizedBox(height: screenHeight * 0.02),
                     if (showSuccess)
                       Padding(
-                        padding: const EdgeInsets.all(16.0),
+                        padding: EdgeInsets.all(screenWidth * 0.04),
                         child: Column(
                           children: [
                             Text(
                               '¡Correcto!',
                               style: TextStyle(
-                                fontSize: 28,
+                                fontSize: screenWidth * 0.055,
                                 color: Colors.green.shade700,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            SizedBox(height: screenHeight * 0.01),
                             Text(
                               'Avanzando al siguiente nivel...',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: screenWidth * 0.04,
                                 color: Colors.orange.shade600,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            SizedBox(height: screenHeight * 0.02),
                             ElevatedButton(
                               onPressed: nextLevel,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.green.shade400,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: screenWidth * 0.08,
+                                  vertical: screenHeight * 0.02,
+                                ),
                               ),
-                              child: Text('Siguiente'),
+                              child: Text(
+                                'Siguiente',
+                                style: TextStyle(
+                                  fontSize: screenWidth * 0.04,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
                     if (gameOver && !gameCompleted)
                       Padding(
-                        padding: const EdgeInsets.all(16.0),
+                        padding: EdgeInsets.all(screenWidth * 0.04),
                         child: Column(
                           children: [
                             Text(
                               '¡Tiempo terminado!',
                               style: TextStyle(
-                                fontSize: 28,
+                                fontSize: screenWidth * 0.055,
                                 color: Colors.red.shade700,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            SizedBox(height: screenHeight * 0.02),
                             ElevatedButton(
                               onPressed: () {
                                 setState(() {
@@ -808,8 +904,18 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.orange.shade400,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: screenWidth * 0.08,
+                                  vertical: screenHeight * 0.02,
+                                ),
                               ),
-                              child: Text('Volver a jugar'),
+                              child: Text(
+                                'Volver a jugar',
+                                style: TextStyle(
+                                  fontSize: screenWidth * 0.04,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -826,12 +932,16 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
           ),
           if (savingProgress)
             Positioned(
-              top: 40,
+              top: screenHeight * 0.05,
               left: 0,
               right: 0,
               child: Center(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: screenWidth * 0.06,
+                    vertical: screenHeight * 0.015,
+                  ),
+                  margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -846,15 +956,24 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.orange.shade400,
+                      SizedBox(
+                        width: screenWidth * 0.05,
+                        height: screenWidth * 0.05,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.orange.shade400,
+                          ),
                         ),
                       ),
-                      SizedBox(width: 16),
+                      SizedBox(width: screenWidth * 0.04),
                       Text(
                         'Guardando progreso...',
-                        style: TextStyle(color: Colors.orange.shade700),
+                        style: TextStyle(
+                          color: Colors.orange.shade700,
+                          fontSize: screenWidth * 0.038,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -863,12 +982,16 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
             ),
           if (saveMessage != null)
             Positioned(
-              top: 40,
+              top: screenHeight * 0.05,
               left: 0,
               right: 0,
               child: Center(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: screenWidth * 0.06,
+                    vertical: screenHeight * 0.015,
+                  ),
+                  margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -882,7 +1005,11 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                   ),
                   child: Text(
                     saveMessage!,
-                    style: TextStyle(color: Colors.orange.shade700),
+                    style: TextStyle(
+                      color: Colors.orange.shade700,
+                      fontSize: screenWidth * 0.038,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
@@ -981,6 +1108,10 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
     // Cancelar el temporizador cuando el juego se completa
     timer?.cancel();
 
+    final Size screenSize = MediaQuery.of(context).size;
+    final double screenWidth = screenSize.width;
+    final double screenHeight = screenSize.height;
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -991,12 +1122,19 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
           ),
           title: Row(
             children: [
-              Icon(Icons.emoji_events, color: Colors.orange.shade400, size: 30),
-              SizedBox(width: 10),
+              Icon(
+                Icons.emoji_events,
+                color: Colors.orange.shade400,
+                size: screenWidth * 0.07,
+              ),
+              SizedBox(width: screenWidth * 0.025),
               Expanded(
                 child: Text(
                   '¡Juego Completado!',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: screenWidth * 0.048,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1006,14 +1144,17 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
             children: [
               Text(
                 '¡Felicitaciones! Has completado todos los niveles de ${_getDifficultyName(dificultad!)}.',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  fontSize: screenWidth * 0.038,
+                  fontWeight: FontWeight.w500,
+                ),
                 textAlign: TextAlign.center,
               ),
-              SizedBox(height: 16),
+              SizedBox(height: screenHeight * 0.02),
               Text(
                 'Puntaje final: $points puntos',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: screenWidth * 0.045,
                   fontWeight: FontWeight.bold,
                   color: Colors.orange.shade600,
                 ),
@@ -1040,6 +1181,7 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
                 style: TextStyle(
                   color: Colors.orange.shade400,
                   fontWeight: FontWeight.w600,
+                  fontSize: screenWidth * 0.038,
                 ),
               ),
             ),
@@ -1053,10 +1195,18 @@ class _FormarPalabrasGameScreenState extends State<FormarPalabrasGameScreen>
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.orange.shade400,
+                padding: EdgeInsets.symmetric(
+                  horizontal: screenWidth * 0.05,
+                  vertical: screenHeight * 0.015,
+                ),
               ),
               child: Text(
                 'Jugar de nuevo',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: screenWidth * 0.038,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

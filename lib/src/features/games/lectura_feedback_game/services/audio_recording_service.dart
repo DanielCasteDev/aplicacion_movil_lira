@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -51,29 +52,50 @@ class AudioRecordingService {
         return false;
       }
 
-      // Obtener directorio para guardar archivos
-      final directory = await getApplicationDocumentsDirectory();
-      final recordingsDir = Directory('${directory.path}/lectura_recordings');
+      // En web, usar grabación simplificada
+      if (kIsWeb) {
+        // Para web, usar un path temporal
+        final webPath =
+            '/web_temp/lectura_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
-      // Crear directorio si no existe
-      if (!await recordingsDir.exists()) {
-        await recordingsDir.create(recursive: true);
+        await _recorder.start(
+          const RecordConfig(
+            encoder: AudioEncoder.aacLc,
+            bitRate: 128000,
+            sampleRate: 44100,
+          ),
+          path: webPath,
+        );
+
+        _currentRecordingPath = webPath;
+        print('✅ Grabación web iniciada');
+      } else {
+        // Para móvil - obtener directorio para guardar archivos
+        final directory = await getApplicationDocumentsDirectory();
+        final recordingsDir = Directory('${directory.path}/lectura_recordings');
+
+        // Crear directorio si no existe
+        if (!await recordingsDir.exists()) {
+          await recordingsDir.create(recursive: true);
+        }
+
+        // Generar nombre único para el archivo
+        final timestamp = DateTime.now().millisecondsSinceEpoch;
+        final fileName = 'lectura_$timestamp.m4a';
+        _currentRecordingPath = '${recordingsDir.path}/$fileName';
+
+        // Configurar y iniciar grabación
+        await _recorder.start(
+          const RecordConfig(
+            encoder: AudioEncoder.aacLc,
+            bitRate: 128000,
+            sampleRate: 44100,
+          ),
+          path: _currentRecordingPath!,
+        );
+
+        print('✅ Grabación móvil iniciada: $_currentRecordingPath');
       }
-
-      // Generar nombre único para el archivo
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final fileName = 'lectura_$timestamp.m4a';
-      _currentRecordingPath = '${recordingsDir.path}/$fileName';
-
-      // Configurar y iniciar grabación
-      await _recorder.start(
-        const RecordConfig(
-          encoder: AudioEncoder.aacLc,
-          bitRate: 128000,
-          sampleRate: 44100,
-        ),
-        path: _currentRecordingPath!,
-      );
 
       _isRecording = true;
       print('✅ Grabación iniciada: $_currentRecordingPath');
@@ -94,6 +116,12 @@ class AudioRecordingService {
 
       final path = await _recorder.stop();
       _isRecording = false;
+
+      if (kIsWeb) {
+        // En web, solo devolvemos un identificador simulado
+        print('✅ Grabación web detenida');
+        return _currentRecordingPath ?? 'web_recording_completed';
+      }
 
       if (path != null && path.isNotEmpty) {
         print('✅ Grabación detenida: $path');
@@ -178,6 +206,12 @@ class AudioRecordingService {
   /// Guarda información de una grabación
   static Future<void> _saveRecordingInfo(String filePath) async {
     try {
+      // En web, no guardamos archivos pero sí la información
+      if (kIsWeb) {
+        print('✅ Grabación web completada (información no persiste en web)');
+        return;
+      }
+
       final prefs = await SharedPreferences.getInstance();
       final recordingsJson = prefs.getStringList('lectura_recordings') ?? [];
 
